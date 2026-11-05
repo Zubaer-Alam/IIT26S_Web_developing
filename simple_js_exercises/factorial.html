@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Exercise 1 - Factorial</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; }
+    input, button { padding: 8px; }
+  </style>
+</head>
+<body>
+  <h2>Exercise 1: Factorial (N!)</h2>
+  <p>Enter a whole number (0 or greater):</p>
+  <input type="number" id="number" step="1" placeholder="e.g. 5">
+  <button onclick="calculate()">Calculate</button>
+  <p id="answer"></p>
+
+  <script>
+    function calculate() {
+      let input = document.getElementById("number").value;
+      let n = Number(input);
+      let answer = document.getElementById("answer");
+
+      if (input === "" || !Number.isInteger(n) || n < 0) {
+        answer.textContent = "Answer: Unspecified";
+        return;
+      }
+
+      let result = 1;
+      for (let i = 1; i <= n; i++) {
+        result = result * i;
+      }
+
+      answer.textContent = "Answer: " + result;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Exercise 3 - Odd and Even Sums</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 40px; }
+    input, button { padding: 8px; }
+  </style>
+</head>
+<body>
+  <h2>Exercise 3: Sum of Odd and Even Numbers</h2>
+  <p>Enter a positive whole number:</p>
+  <input type="number" id="number" min="1" step="1" placeholder="e.g. 10">
+  <button onclick="calculate()">Calculate</button>
+  <p id="answer"></p>
+
+  <script>
+    function calculate() {
+      let input = document.getElementById("number").value;
+      let n = Number(input);
+      let answer = document.getElementById("answer");
+
+      if (input === "" || !Number.isInteger(n) || n < 1) {
+        answer.textContent = "Please enter a whole number that is at least 1.";
+        return;
+      }
+
+      let oddSum = 0;
+      let evenSum = 0;
+
+      for (let i = 1; i <= n; i++) {
+        if (i % 2 === 0) {
+          evenSum = evenSum + i;
+        } else {
+          oddSum = oddSum + i;
+        }
+      }
+
+      answer.textContent = "Sum of Odd = " + oddSum + ", Sum of Even = " + evenSum;
+    }
+  </script>
+</body>
+</html>
