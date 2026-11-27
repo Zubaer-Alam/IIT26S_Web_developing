@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Personal identity number</title>
+<style>
+  body { padding: 20px; }
+  h2 { margin-top: 30px; }
+  input, select, button { margin-top: 8px; margin-right: 8px; }
+  .result { margin-top: 10px; white-space: pre-line; }
+</style>
+</head>
+<body>
+  <h1>Finnish personal identity number</h1>
+  <p>Format: DDMMYY, then a century sign, then a 3-digit individual number, then a check character. Example: 131052-308T</p>
+
+  <h2>1. Check an identity number</h2>
+  <p>Century sign: + means 1800s, - means 1900s, A means 2000s. The individual number is 002–899. An odd number means male, an even number means female.</p>
+  <input type="text" id="id1" placeholder="131052-308T" size="14">
+  <br>
+  <input type="text" id="ref1" placeholder="Today (or DD/MM/YYYY)" size="22">
+  <button id="btn1">Check</button>
+  <div class="result" id="out1"></div>
+
+  <h2>2. Get the check character</h2>
+  <p>Enter the front part: DDMMYY, century sign and 3-digit number.</p>
+  <input type="text" id="front2" placeholder="131052-308" size="14">
+  <button id="btn2">Get check character</button>
+  <div class="result" id="out2"></div>
+
+  <h2>3. Build a full number from a birth date</h2>
+  <p>Enter the birth date as DD/MM/YYYY and choose F or M. The century sign is chosen from the year. Leave the number empty to get a random one that fits the sex, or type your own from 2 to 899.</p>
+  <input type="text" id="date3" placeholder="DD/MM/YYYY" size="12">
+  <select id="sex3">
+    <option value="F">F (female)</option>
+    <option value="M">M (male)</option>
+  </select>
+  <input type="text" id="num3" placeholder="2-899 (optional)" size="16">
+  <button id="btn3">Build number</button>
+  <div class="result" id="out3"></div>
+
+<script>
+  var CHECK_CHARS = "0123456789ABCDEFHJKLMNPRSTUVWXY";
+
+  // ---------- date helpers ----------
+  function isLeapYear(y) {
+    return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  }
+
+  function daysInMonth(m, y) {
+    if (m === 2) return isLeapYear(y) ? 29 : 28;
+    if (m === 4 || m === 6 || m === 9 || m === 11) return 30;
+    return 31;
+  }
+
+  function centuryFromSign(sign) {
+    if (sign === "+") return 1800;
+    if ("-YXWVU".indexOf(sign) !== -1) return 1900;
+    return 2000; // A, B, C, D, E, F
+  }
+
+  function signFromYear(year) {
+    if (year < 1900) return "+";
+    if (year < 2000) return "-";
+    return "A";
+  }
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+  function fmtDate(d) { return pad2(d.day) + "/" + pad2(d.month) + "/" + d.year; }
+
+  // Checks the front part ddmmyy (own function, as required)
+  function checkDatePart(ddmmyy, sign) {
+    if (!/^\d{6}$/.test(ddmmyy)) {
+      return { ok: false, error: "the date part must be 6 digits (DDMMYY)" };
+    }
+    var d = parseInt(ddmmyy.slice(0, 2), 10);
+    var m = parseInt(ddmmyy.slice(2, 4), 10);
+    var y = centuryFromSign(sign) + parseInt(ddmmyy.slice(4, 6), 10);
+    if (m < 1 || m > 12) return { ok: false, error: "month is wrong" };
+    if (d < 1 || d > 31) return { ok: false, error: "day is wrong" };
+    if (d > daysInMonth(m, y)) return { ok: false, error: "day or month is incorrect" };
+    return { ok: true, date: { day: d, month: m, year: y } };
+  }
+
+  // Parses DD/MM/YYYY
+  function parseDate(text) {
+    var match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text.trim());
+    if (!match) return { ok: false, error: "use the format DD/MM/YYYY" };
+    var d = parseInt(match[1], 10), m = parseInt(match[2], 10), y = parseInt(match[3], 10);
+    if (y < 1800 || y > 2099) return { ok: false, error: "year must be 1800–2099" };
+    if (m < 1 || m > 12) return { ok: false, error: "month is wrong" };
+    if (d < 1 || d > daysInMonth(m, y)) return { ok: false, error: "day is wrong for that month" };
+    return { ok: true, date: { day: d, month: m, year: y } };
+  }
+
+  function isAfter(a, b) {
+    if (a.year !== b.year) return a.year > b.year;
+    if (a.month !== b.month) return a.month > b.month;
+    return a.day > b.day;
+  }
+
+  function computeAge(birth, ref) {
+    var y = ref.year - birth.year;
+    var m = ref.month - birth.month;
+    var d = ref.day - birth.day;
+    if (d < 0) {
+      m--;
+      var prevMonth = ref.month === 1 ? 12 : ref.month - 1;
+      var prevYear = ref.month === 1 ? ref.year - 1 : ref.year;
+      d += daysInMonth(prevMonth, prevYear);
+    }
+    if (m < 0) { y--; m += 12; }
+    return { years: y, months: m, days: d };
+  }
+
+  function today() {
+    var t = new Date();
+    return { day: t.getDate(), month: t.getMonth() + 1, year: t.getFullYear() };
+  }
+
+  // ---------- identity number functions ----------
+  function calcCheckChar(ddmmyy, serial) {
+    var n = parseInt(ddmmyy + serial, 10);
+    return CHECK_CHARS.charAt(n % 31);
+  }
+
+  // Task 2: front part like "131052-308" -> check character
+  function createCheckChar(front) {
+    var text = front.trim().toUpperCase();
+    var match = /^(\d{6})([+\-A-FU-Y])(\d{3})$/.exec(text);
+    if (!match) {
+      return { ok: false, error: "use the format DDMMYY-NNN (for example 131052-308)" };
+    }
+    var datePart = checkDatePart(match[1], match[2]);
+    if (!datePart.ok) return { ok: false, error: datePart.error };
+    var serialNum = parseInt(match[3], 10);
+    if (serialNum < 2 || serialNum > 899) {
+      return { ok: false, error: "the individual number must be 002–899" };
+    }
+    return { ok: true, char: calcCheckChar(match[1], match[3]), front: text };
+  }
+
+  // Task 1: full identity number
+  function validateId(id, ref) {
+    var text = id.trim().toUpperCase();
+    var match = /^(\d{6})([+\-A-FU-Y])(\d{3})([0-9A-HJ-NPR-Y])$/.exec(text);
+    if (!match) {
+      return { ok: false, error: "wrong format, expected DDMMYY-NNNC (for example 131052-308T)" };
+    }
+    var datePart = checkDatePart(match[1], match[2]);
+    if (!datePart.ok) return { ok: false, error: datePart.error };
+    var serialNum = parseInt(match[3], 10);
+    if (serialNum < 2 || serialNum > 899) {
+      return { ok: false, error: "the individual number must be 002–899" };
+    }
+    if (isAfter(datePart.date, ref)) {
+      return { ok: false, error: "the birth date is in the future" };
+    }
+    var expected = calcCheckChar(match[1], match[3]);
+    if (match[4] !== expected) {
+      return { ok: false, error: "check character is wrong (it should be " + expected + ")" };
+    }
+    return {
+      ok: true,
+      sex: serialNum % 2 === 1 ? "Male" : "Female",
+      birth: datePart.date,
+      age: computeAge(datePart.date, ref)
+    };
+  }
+
+  // ---------- page wiring ----------
+  function wire(buttonId, inputIds, handler) {
+    function run() { handler(); }
+    document.getElementById(buttonId).addEventListener("click", run);
+    inputIds.forEach(function (id) {
+      document.getElementById(id).addEventListener("keydown", function (e) {
+        if (e.key === "Enter") run();
+      });
+    });
+  }
+
+  function val(id) { return document.getElementById(id).value; }
+  function show(id, text) { document.getElementById(id).textContent = text; }
+
+  wire("btn1", ["id1", "ref1"], function () {
+    var idText = val("id1");
+    if (idText.trim() === "") { show("out1", "Enter an identity number first."); return; }
+    var ref = today();
+    if (val("ref1").trim() !== "") {
+      var parsed = parseDate(val("ref1"));
+      if (!parsed.ok) { show("out1", "Reference date: " + parsed.error); return; }
+      ref = parsed.date;
+    }
+    var r = validateId(idText, ref);
+    if (!r.ok) {
+      show("out1", "input: " + idText.trim() + "\nis valid: false, " + r.error);
+      return;
+    }
+    show("out1",
+      "input: " + idText.trim().toUpperCase() +
+      "\nis valid: true" +
+      "\nsex: " + r.sex +
+      "\nborn: " + fmtDate(r.birth) +
+      "\nage: " + r.age.years + " (" + r.age.years + " years " + r.age.months +
+      " months " + r.age.days + " days, calculated " + fmtDate(ref) + ")");
+  });
+
+  wire("btn2", ["front2"], function () {
+    if (val("front2").trim() === "") { show("out2", "Enter the front part first."); return; }
+    var r = createCheckChar(val("front2"));
+    show("out2", r.ok
+      ? "input: " + r.front + "\noutput: " + r.char + "\nfull number: " + r.front + r.char
+      : "Not possible: " + r.error);
+  });
+
+  wire("btn3", ["date3", "num3"], function () {
+    var d = parseDate(val("date3"));
+    if (!d.ok) { show("out3", "Birth date: " + d.error); return; }
+    if (isAfter(d.date, today())) { show("out3", "Birth date: it is in the future"); return; }
+    var sex = val("sex3");
+    var wantOdd = sex === "M";
+    var serial;
+    var numText = val("num3").trim();
+    if (numText === "") {
+      do { serial = 2 + Math.floor(Math.random() * 898); } while ((serial % 2 === 1) !== wantOdd);
+    } else {
+      if (!/^\d{1,3}$/.test(numText)) { show("out3", "Number: use digits only, from 2 to 899"); return; }
+      serial = parseInt(numText, 10);
+      if (serial < 2 || serial > 899) { show("out3", "Number: it must be from 2 to 899"); return; }
+      if ((serial % 2 === 1) !== wantOdd) {
+        show("out3", "Number: " + (wantOdd ? "male needs an odd number" : "female needs an even number"));
+        return;
+      }
+    }
+    var serialText = ("00" + serial).slice(-3);
+    var ddmmyy = pad2(d.date.day) + pad2(d.date.month) + pad2(d.date.year % 100);
+    var sign = signFromYear(d.date.year);
+    var front = ddmmyy + sign + serialText;
+    show("out3", "front part: " + front + "\nfull number: " + front + calcCheckChar(ddmmyy, serialText));
+  });
+</script>
+</body>
+</html>
