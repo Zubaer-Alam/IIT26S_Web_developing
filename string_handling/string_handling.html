@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Text Tools</title>
+<style>
+  body {
+    padding: 20px;
+  }
+  h2 {
+    margin-top: 30px;
+  }
+  button {
+    margin-top: 10px;
+  }
+  .result {
+    margin-top: 10px;
+  }
+</style>
+</head>
+<body>
+  <h1>Text Tools</h1>
+
+  <h2>Task 1: Count the letter L</h2>
+  <input type="text" id="in1" placeholder="Hello World!">
+  <button id="btn1">Count L</button>
+  <div class="result" id="out1"></div>
+
+  <h2>Task 2: Count vowels</h2>
+  <p class="hint">Vowels: a e i o u y å ä ö</p>
+  <input type="text" id="in2" placeholder="Hello World!">
+  <button id="btn2">Count vowels</button>
+  <div class="result" id="out2"></div>
+
+  <h2>Task 3: Palindrome check</h2>
+  <input type="text" id="in3" placeholder="Madam">
+  <button id="btn3">Check</button>
+  <div class="result" id="out3"></div>
+
+<script>
+  function countL(text) {
+    return text.toLowerCase().split("l").length - 1;
+  }
+
+  function countVowels(text) {
+    var vowels = "aeiouyåäö";
+    var count = 0;
+    var lower = text.toLowerCase();
+    for (var i = 0; i < lower.length; i++) {
+      if (vowels.indexOf(lower[i]) !== -1) count++;
+    }
+    return count;
+  }
+
+  function isPalindrome(text) {
+    var cleaned = text.toLowerCase().replace(/[^a-z0-9åäö]/g, "");
+    return cleaned === cleaned.split("").reverse().join("");
+  }
+
+  function wire(inputId, buttonId, outputId, handler) {
+    var input = document.getElementById(inputId);
+    var output = document.getElementById(outputId);
+    function run() {
+      var text = input.value;
+      output.textContent = text.trim() === "" ? "Type a word or phrase first." : handler(text);
+    }
+    document.getElementById(buttonId).addEventListener("click", run);
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") run();
+    });
+  }
+
+  wire("in1", "btn1", "out1", function (t) {
+    return t + " contains " + countL(t) + "xL characters";
+  });
+  wire("in2", "btn2", "out2", function (t) {
+    return t + " contains " + countVowels(t) + " vowels.";
+  });
+  wire("in3", "btn3", "out3", function (t) {
+    return t + (isPalindrome(t) ? " is palindrome." : " is NOT palindrome.");
+  });
+</script>
+</body>
+</html>
